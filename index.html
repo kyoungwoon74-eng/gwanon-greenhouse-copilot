@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GWANON — Smart Greenhouse Copilot (Demo)</title>
+<meta name="description" content="Interactive demo of GWANON, a smart greenhouse copilot: dew point, VPD, leaf condensation risk, control simulation and daily work briefing for cucumber protected cultivation.">
+<style>
+  :root{
+    --bg:#0f1512;
+    --bg-soft:#151d19;
+    --card:#18221d;
+    --line:#26332c;
+    --ink:#e8f0ea;
+    --ink-soft:#a9bdb2;
+    --ink-dim:#7d948a;
+    --leaf:#68d391;
+    --leaf-deep:#2f855a;
+    --sun:#f6c445;
+    --warn:#f0a54a;
+    --risk:#ec6a5e;
+    --blue:#6aa9ec;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:radial-gradient(1200px 600px at 80% -10%, #1c2b22 0%, var(--bg) 55%) no-repeat, var(--bg);
+    color:var(--ink);
+    font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding:0 0 56px;
+  }
+  a{color:var(--leaf);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+  header.top{padding:34px 0 22px;border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .mark{
+    width:44px;height:44px;border-radius:12px;flex:0 0 auto;
+    background:linear-gradient(150deg,#57d08a,#22704a);
+    display:grid;place-items:center;box-shadow:0 8px 24px rgba(57,180,120,.25)
+  }
+  .mark svg{width:26px;height:26px}
+  .brand h1{font-size:21px;margin:0;letter-spacing:.2px;font-weight:650}
+  .brand .sub{color:var(--ink-dim);font-size:13px;margin-top:2px}
+  .tag{
+    font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--leaf);
+    border:1px solid rgba(104,211,145,.35);background:rgba(104,211,145,.08);
+    padding:3px 8px;border-radius:999px
+  }
+  .lede{color:var(--ink-soft);max-width:760px;margin:18px 0 0;font-size:14.5px}
+  .lede b{color:var(--ink);font-weight:600}
+  main{display:grid;gap:16px;margin-top:22px;grid-template-columns:1.15fr .85fr}
+  @media (max-width:880px){ main{grid-template-columns:1fr} }
+  .card{
+    background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,0)) , var(--card);
+    border:1px solid var(--line);border-radius:var(--radius);padding:18px 18px 16px;
+  }
+  .card h2{
+    font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);
+    margin:0 0 14px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:10px
+  }
+  .card h2 .hint{text-transform:none;letter-spacing:0;font-size:11.5px;color:var(--ink-dim);font-weight:400}
+  .wide{grid-column:1 / -1}
+
+  /* ---- inputs ---- */
+  .inputs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media (max-width:560px){ .inputs{grid-template-columns:1fr} }
+  .field label{display:block;font-size:12.5px;color:var(--ink-soft);margin-bottom:6px}
+  .field .val{float:right;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;margin:0;cursor:pointer
+  }
+  input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:999px;background:#2b3a32}
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:17px;height:17px;border-radius:50%;
+    background:var(--leaf);margin-top:-6px;border:2px solid #0e1512;box-shadow:0 0 0 3px rgba(104,211,145,.18)
+  }
+  input[type=range]::-moz-range-track{height:5px;border-radius:999px;background:#2b3a32}
+  input[type=range]::-moz-range-thumb{width:15px;height:15px;border:2px solid #0e1512;border-radius:50%;background:var(--leaf)}
+
+  /* ---- readouts ---- */
+  .readouts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}
+  @media (max-width:620px){ .readouts{grid-template-columns:1fr} }
+  .readout{background:#131b17;border:1px solid var(--line);border-radius:12px;padding:13px 14px}
+  .readout .k{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-dim)}
+  .readout .v{font-size:29px;font-weight:650;letter-spacing:-.4px;margin:4px 0 1px;font-variant-numeric:tabular-nums}
+  .readout .v small{font-size:14px;font-weight:500;color:var(--ink-soft);margin-left:3px}
+  .readout .n{font-size:12px;color:var(--ink-dim);min-height:34px}
+  .bar{height:4px;border-radius:999px;background:#2a3831;margin:9px 0 8px;position:relative;overflow:hidden}
+  .bar i{position:absolute;top:0;bottom:0;left:0;border-radius:999px;background:var(--leaf);transition:width .25s,background .25s}
+  .band{position:absolute;top:0;bottom:0;background:rgba(104,211,145,.16);border-left:1px solid rgba(104,211,145,.45);border-right:1px solid rgba(104,211,145,.45)}
+
+  /* ---- verdict ---- */
+  .verdict{margin-top:16px;border-radius:12px;padding:14px 15px;border:1px solid;display:flex;gap:13px;align-items:flex-start}
+  .verdict .ico{width:26px;height:26px;flex:0 0 auto;margin-top:1px}
+  .verdict .t{font-weight:650;font-size:15px;letter-spacing:.1px}
+  .verdict .d{font-size:13.5px;color:var(--ink-soft);margin-top:3px}
+  .st-safe{background:rgba(104,211,145,.09);border-color:rgba(104,211,145,.4)}
+  .st-safe .t{color:#8ee7b0}
+  .st-watch{background:rgba(240,165,74,.09);border-color:rgba(240,165,74,.42)}
+  .st-watch .t{color:#f5bd7c}
+  .st-risk{background:rgba(236,106,94,.1);border-color:rgba(236,106,94,.45)}
+  .st-risk .t{color:#f59a92}
+
+  /* ---- controls ---- */
+  .ctrls{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .btn{
+    background:#1d2823;border:1px solid var(--line);color:var(--ink);
+    padding:10px 12px;border-radius:11px;font:inherit;font-size:13.5px;text-align:left;cursor:pointer;
+    display:flex;align-items:center;gap:9px;transition:transform .08s,border-color .15s,background .15s
+  }
+  .btn:hover{border-color:#3c5347;background:#22302a}
+  .btn:active{transform:translateY(1px)}
+  .btn .e{font-size:16px;width:20px;text-align:center}
+  .btn small{display:block;color:var(--ink-dim);font-size:11px}
+  .btn.on{border-color:rgba(104,211,145,.55);background:rgba(104,211,145,.1)}
+  .btn.reset{grid-column:1 / -1;justify-content:center;text-align:center;color:var(--ink-soft)}
+  .log{
+    margin-top:14px;border-top:1px solid var(--line);padding-top:11px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;color:var(--ink-dim);
+    max-height:132px;overflow:auto;line-height:1.7
+  }
+  .log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .log .t{color:#5f7a6e;margin-right:6px}
+
+  /* ---- checklist ---- */
+  .prog{display:flex;align-items:center;gap:10px;margin-bottom:13px;font-size:12.5px;color:var(--ink-dim)}
+  .prog .track{flex:1;height:6px;border-radius:999px;background:#2a3831;overflow:hidden}
+  .prog .track i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3fa06a,var(--leaf));transition:width .3s}
+  ul.tasks{list-style:none;margin:0;padding:0}
+  ul.tasks li{display:flex;gap:11px;align-items:flex-start;padding:9px 0;border-bottom:1px dashed rgba(255,255,255,.06)}
+  ul.tasks li:last-child{border-bottom:0}
+  ul.tasks input{
+    -webkit-appearance:none;appearance:none;width:17px;height:17px;border-radius:5px;margin:2px 0 0;
+    border:1.5px solid #3d4f45;background:#121a16;cursor:pointer;flex:0 0 auto;position:relative
+  }
+  ul.tasks input:checked{background:var(--leaf-deep);border-color:var(--leaf)}
+  ul.tasks input:checked::after{
+    content:"";position:absolute;left:4.5px;top:1px;width:5px;height:9px;border:solid #d9ffe8;
+    border-width:0 2px 2px 0;transform:rotate(42deg)
+  }
+  ul.tasks .lab{font-size:13.5px}
+  ul.tasks .lab em{display:block;font-style:normal;color:var(--ink-dim);font-size:11.5px}
+  ul.tasks li.done .lab{color:var(--ink-dim);text-decoration:line-through}
+  ul.tasks .when{margin-left:auto;font-size:11.5px;color:var(--ink-dim);font-variant-numeric:tabular-nums;padding-top:2px}
+
+  /* ---- briefing ---- */
+  table.ship{width:100%;border-collapse:collapse;font-size:13px}
+  table.ship th{text-align:left;font-weight:500;color:var(--ink-dim);font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;padding:0 0 7px}
+  table.ship td{padding:8px 0;border-top:1px solid rgba(255,255,255,.06);font-variant-numeric:tabular-nums}
+  table.ship td.n{text-align:right}
+  .chip{font-size:11px;padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:var(--ink-soft)}
+  .chip.ok{border-color:rgba(104,211,145,.4);color:#8ee7b0}
+  .chip.wait{border-color:rgba(240,165,74,.4);color:#f5bd7c}
+  .note{font-size:11.5px;color:var(--ink-dim);margin-top:12px}
+
+  /* ---- chart ---- */
+  .chartbox{margin-top:4px}
+  canvas{width:100%;height:230px;display:block}
+  .legend{display:flex;gap:18px;font-size:12px;color:var(--ink-soft);margin-top:8px;flex-wrap:wrap}
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .legend i{width:14px;height:2px;border-radius:2px;display:inline-block}
+  footer{margin-top:26px;padding-top:18px;border-top:1px solid var(--line);color:var(--ink-dim);font-size:12px;line-height:1.7}
+  footer b{color:var(--ink-soft);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#eafff1" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 21c0-5 3-8 8-8 0 5-3 8-8 8Z"/>
+          <path d="M12 21c0-5-3-8-8-8 0 5 3 8 8 8Z"/>
+          <path d="M12 21v-6"/>
+        </svg>
+      </div>
+      <div>
+        <h1>GWANON <span class="tag">demo</span></h1>
+        <div class="sub">Smart greenhouse copilot · CUCUFARMS cucumber house, Boryeong, Korea</div>
+      </div>
+    </div>
+    <p class="lede">
+      Two numbers on a controller display — temperature and humidity — can look fine while the crop is
+      losing. This demo turns them into what a grower acts on: <b>dew point</b>, <b>leaf-to-air VPD</b> and the
+      <b>condensation margin</b> on the leaf, plus the morning work and shipping briefing for the day.
+    </p>
+  </header>
+
+  <main>
+    <!-- ===== Climate ===== -->
+    <section class="card" aria-labelledby="climate-h">
+      <h2 id="climate-h">Climate reading <span class="hint">drag to simulate a sensor snapshot</span></h2>
+
+      <div class="inputs">
+        <div class="field">
+          <label for="temp">Air temperature <span class="val"><span id="temp-v">18.5</span> °C</span></label>
+          <input id="temp" type="range" min="2" max="36" step="0.1" value="18.5">
+        </div>
+        <div class="field">
+          <label for="rh">Relative humidity <span class="val"><span id="rh-v">88</span> %</span></label>
+          <input id="rh" type="range" min="30" max="99" step="1" value="88">
+        </div>
+        <div class="field">
+          <label for="leaf">Leaf below air <span class="val"><span id="leaf-v">2.5</span> °C</span></label>
+          <input id="leaf" type="range" min="0" max="5" step="0.1" value="2.5">
+        </div>
+      </div>
+
+      <div class="readouts">
+        <div class="readout">
+          <div class="k">Dew point</div>
+          <div class="v" id="dp">—<small>°C</small></div>
+          <div class="bar"><i id="dp-bar" style="width:0"></i></div>
+          <div class="n" id="dp-note">—</div>
+        </div>
+        <div class="readout">
+          <div class="k">VPD (leaf–air)</div>
+          <div class="v" id="vpd">—<small>kPa</small></div>
+          <div class="bar"><span class="band" id="vpd-band"></span><i id="vpd-bar" style="width:0"></i></div>
+          <div class="n" id="vpd-note">—</div>
+        </div>
+        <div class="readout">
+          <div class="k">Condensation margin</div>
+          <div class="v" id="mar">—<small>°C</small></div>
+          <div class="bar"><i id="mar-bar" style="width:0"></i></div>
+          <div class="n" id="mar-note">—</div>
+        </div>
+      </div>
+
+      <div class="verdict st-safe" id="verdict">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3 4 6v6c0 5 3.4 7.9 8 9 4.6-1.1 8-4 8-9V6l-8-3Z"/><path d="m8.6 12.2 2.3 2.3 4.5-4.6"/>
+        </svg>
+        <div>
+          <div class="t" id="verdict-t">—</div>
+          <div class="d" id="verdict-d">—</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Controls ===== -->
+    <section class="card" aria-labelledby="ctrl-h">
+      <h2 id="ctrl-h">Control simulator <span class="hint">actuator response</span></h2>
+      <div class="ctrls">
+        <button class="btn" data-act="heat"><span class="e">🔥</span><span>Heater<small>+2.0 °C air, −2 %RH</small></span></button>
+        <button class="btn" data-act="vent"><span class="e">🌬️</span><span>Roof vent<small>open 20 % · −1.4 °C, −5 %RH</small></span></button>
+        <button class="btn" data-act="fog"><span class="e">💧</span><span>Fogger<small>+7 %RH, −0.4 °C</small></span></button>
+        <button class="btn" data-act="fan"><span class="e">🌀</span><span>Circulation fan<small>leaf offset −0.8 °C</small></span></button>
+        <button class="btn reset" data-act="reset"><span class="e">↺</span><span>Reset to night snapshot (18.5 °C / 88 %)</span></button>
+      </div>
+      <div class="log" id="log" aria-live="polite"></div>
+    </section>
+
+    <!-- ===== Tasks ===== -->
+    <section class="card" aria-labelledby="task-h">
+      <h2 id="task-h">Today's work <span class="hint">Mon 07 Dec</span></h2>
+      <div class="prog"><span id="prog-txt">0 / 6 done</span><span class="track"><i id="prog-bar"></i></span></div>
+      <ul class="tasks" id="tasks">
+        <li><input type="checkbox" id="t1" checked><label class="lab" for="t1">Irrigation &amp; drain check<em>supply 3.2 L/plant · drain ratio 28 % — within range</em></label><span class="when">06:30</span></li>
+        <li><input type="checkbox" id="t2"><label class="lab" for="t2">Sunrise climate log<em>record temperature, RH and dew point</em></label><span class="when">07:00</span></li>
+        <li><input type="checkbox" id="t3"><label class="lab" for="t3">Condensation check on leaves<em>spot-check 3 rows, top and bottom canopy</em></label><span class="when">08:00</span></li>
+        <li><input type="checkbox" id="t4"><label class="lab" for="t4">Nutrient solution: EC / pH adjust<em>target EC 2.2 mS/cm · pH 5.8</em></label><span class="when">10:00</span></li>
+        <li><input type="checkbox" id="t5"><label class="lab" for="t5">Harvest &amp; grading<em>cucumber, 2 grades · 4 workers</em></label><span class="when">14:00</span></li>
+        <li><input type="checkbox" id="t6"><label class="lab" for="t6">Confirm auction message &amp; counts<em>match shipment lines against the auction notice</em></label><span class="when">16:00</span></li>
+      </ul>
+    </section>
+
+    <!-- ===== Briefing ===== -->
+    <section class="card" aria-labelledby="brief-h">
+      <h2 id="brief-h">Shipping briefing <span class="hint">sample data</span></h2>
+      <table class="ship">
+        <thead><tr><th>Destination</th><th>Volume</th><th class="n">Status</th></tr></thead>
+        <tbody>
+          <tr><td>Garak market — auction</td><td>820 kg</td><td class="n"><span class="chip ok">sent 04:10</span></td></tr>
+          <tr><td>Local direct customers</td><td>210 kg</td><td class="n"><span class="chip ok">2 of 2 out</span></td></tr>
+          <tr><td>Parcel — boxes</td><td>64 boxes</td><td class="n"><span class="chip wait">pickup 15:00</span></td></tr>
+          <tr><td>Grade B — processing</td><td>96 kg</td><td class="n"><span class="chip">held</span></td></tr>
+        </tbody>
+      </table>
+      <p class="note">Sample figures for the demo. The real system reconciles harvest, grading and the auction
+      notice so the settlement matches what actually left the farm.</p>
+    </section>
+
+    <!-- ===== Trend ===== -->
+    <section class="card wide" aria-labelledby="trend-h">
+      <h2 id="trend-h">Last 24 hours <span class="hint">simulated trace · gap = condensation margin</span></h2>
+      <div class="chartbox"><canvas id="chart" width="1600" height="460" role="img" aria-label="Simulated 24 hour temperature and dew point trace"></canvas></div>
+      <div class="legend">
+        <span><i style="background:#68d391"></i>air temperature</span>
+        <span><i style="background:#6aa9ec"></i>dew point</span>
+        <span><i style="background:#f0a54a"></i>setpoint band 16–20 °C</span>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <b>GWANON</b> — demo only. Every number in the briefing and trend panels is sample data; no real farm
+    records, addresses, contacts, credentials or controller connection is included. The demo never actuates
+    hardware, and a first real release reads telemetry only.
+    <br>Source: <a href="https://github.com/kyoungwoon74-eng/gwanon-greenhouse-copilot">github.com/kyoungwoon74-eng/gwanon-greenhouse-copilot</a> · MIT
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- psychrometrics ---------- */
+  function svp(t){ return 0.61078 * Math.exp(17.27 * t / (t + 237.3)); }       // kPa
+  function dewPoint(t, rh){
+    var a = 17.625, b = 243.04, g = Math.log(rh/100) + a*t/(b+t);
+    return b*g/(a-g);
+  }
+  var VPD_LO = 0.8, VPD_HI = 1.2, VPD_MAX = 2.0, MARGIN_OK = 1.5;
+
+  /* ---------- elements ---------- */
+  var el = function(id){ return document.getElementById(id); };
+  var tempEl = el('temp'), rhEl = el('rh'), leafEl = el('leaf');
+  var state = { t: 18.5, rh: 88, leaf: 2.5 };
+
+  var colSafe = '#68d391', colWarn = '#f0a54a', colRisk = '#ec6a5e';
+
+  function pct(v, lo, hi){ return Math.max(0, Math.min(100, (v-lo)/(hi-lo)*100)); }
+
+  function render(){
+    el('temp-v').textContent = state.t.toFixed(1);
+    el('rh-v').textContent = Math.round(state.rh);
+    el('leaf-v').textContent = state.leaf.toFixed(1);
+
+    var tl = state.t - state.leaf;
+    var dp = dewPoint(state.t, state.rh);
+    var vpAir = svp(state.t) * state.rh / 100;
+    var vpd = svp(tl) - vpAir;
+    if (vpd < 0) vpd = 0;
+    var margin = tl - dp;
+
+    /* dew point */
+    el('dp').innerHTML = dp.toFixed(1) + '<small>°C</small>';
+    var dpBar = el('dp-bar');
+    dpBar.style.width = pct(dp, 0, 26) + '%';
+    el('dp-note').textContent = 'air is ' + (state.t - dp).toFixed(1) +
+      ' °C above its dew point';
+    dpBar.style.background = (state.t - dp) < 1.5 ? colRisk : 'var(--blue)';
+
+    /* vpd */
+    el('vpd').innerHTML = vpd.toFixed(2) + '<small>kPa</small>';
+    var vpdBar = el('vpd-bar');
+    vpdBar.style.width = pct(vpd, 0, VPD_MAX) + '%';
+    el('vpd-band').style.left = pct(VPD_LO, 0, VPD_MAX) + '%';
+    el('vpd-band').style.width = (pct(VPD_HI,0,VPD_MAX) - pct(VPD_LO,0,VPD_MAX)) + '%';
+    var vpdCol = 'var(--leaf)', vpdNote;
+    if (vpd < 0.35){ vpdCol = colWarn; vpdNote = 'Very low — normal at night, but the canopy dries slowly and calcium moves poorly.'; }
+    else if (vpd < VPD_LO){ vpdCol = colWarn; vpdNote = 'Below target: slow drying, soft growth, disease pressure builds.'; }
+    else if (vpd <= VPD_HI){ vpdCol = colSafe; vpdNote = 'In the cucumber target band (0.8–1.2 kPa).'; }
+    else if (vpd <= 1.8){ vpdCol = colWarn; vpdNote = 'Above target: stomata closing, tip burn risk in the afternoon.'; }
+    else { vpdCol = colRisk; vpdNote = 'Very dry air — water stress and blossom drop risk.'; }
+    vpdBar.style.background = vpdCol;
+    el('vpd-note').textContent = vpdNote;
+
+    /* margin */
+    el('mar').innerHTML = (margin >= 0 ? '+' : '') + margin.toFixed(1) + '<small>°C</small>';
+    var marBar = el('mar-bar');
+    marBar.style.width = pct(Math.max(margin,0), 0, 6) + '%';
+    var marCol = margin < 0 ? colRisk : (margin < MARGIN_OK ? colWarn : colSafe);
+    marBar.style.background = marCol;
+    el('mar-note').textContent = margin < 0
+      ? 'Leaf surface is below the dew point — water is condensing now.'
+      : 'Leaf stays ' + margin.toFixed(1) + ' °C above the dew point.';
+
+    /* verdict */
+    var v = el('verdict'), vt = el('verdict-t'), vd = el('verdict-d');
+    v.className = 'verdict';
+    if (margin < 0){
+      v.classList.add('st-risk');
+      vt.textContent = 'Condensation risk — high';
+      vd.textContent = 'Free water on the leaf. Vent 10–20 % now and start pipe heating so the leaf stays above the dew point until sunrise; check for Botrytis on old flowers after 09:00.';
+    } else if (margin < MARGIN_OK || vpd < VPD_LO){
+      v.classList.add('st-watch');
+      vt.textContent = 'Watch — margin within 1.5 °C';
+      vd.textContent = 'The gap closes fastest in the two hours before sunrise. Run the circulation fan and keep the pipe 2–3 °C above air temperature rather than raising air temperature.';
+    } else if (vpd > 1.8){
+      v.classList.add('st-watch');
+      vt.textContent = 'Watch — air too dry';
+      vd.textContent = 'Stomata close in the afternoon and tip burn follows. Short fog pulses in the hottest hour are cheaper than a yield loss.';
+    } else {
+      v.classList.add('st-safe');
+      vt.textContent = 'Safe — climate in range';
+      vd.textContent = 'Leaf is clear of the dew point and VPD sits in the cucumber band. Keep the current setpoints and log this reading.';
+    }
+  }
+
+  function bind(node){
+    node.addEventListener('input', function(){
+      state.t = parseFloat(tempEl.value);
+      state.rh = parseFloat(rhEl.value);
+      state.leaf = parseFloat(leafEl.value);
+      render();
+    });
+  }
+  bind(tempEl); bind(rhEl); bind(leafEl);
+
+  /* ---------- control simulator ---------- */
+  var clock = 5 * 60 + 42;            // 05:42, minutes since midnight
+  function stamp(){
+    clock = (clock + 1) % 1440;
+    var h = Math.floor(clock/60), m = clock % 60;
+    return (h<10?'0':'')+h+':'+(m<10?'0':'')+m;
+  }
+  var logEl = el('log');
+  function log(msg){
+    var d = document.createElement('div');
+    d.innerHTML = '<span class="t">' + stamp() + '</span>' + msg;
+    logEl.appendChild(d);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+  function setInputs(){
+    tempEl.value = state.t.toFixed(1);
+    rhEl.value = Math.round(state.rh);
+    leafEl.value = state.leaf.toFixed(1);
+    render();
+  }
+
+  document.querySelectorAll('.ctrls .btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var a = btn.dataset.act;
+      if (a === 'heat'){
+        state.t = clamp(state.t + 2.0, 2, 36);
+        state.rh = clamp(state.rh - 2, 30, 99);
+        log('Heater step → air ' + state.t.toFixed(1) + ' °C, RH ' + Math.round(state.rh) + ' %');
+      } else if (a === 'vent'){
+        state.t = clamp(state.t - 1.4, 2, 36);
+        state.rh = clamp(state.rh - 5, 30, 99);
+        state.leaf = clamp(state.leaf - 0.3, 0, 5);
+        log('Roof vent 20 % → −1.4 °C, −5 %RH (dries the canopy)');
+      } else if (a === 'fog'){
+        state.rh = clamp(state.rh + 7, 30, 99);
+        state.t = clamp(state.t - 0.4, 2, 36);
+        log('Fog pulse 20 s → +7 %RH, −0.4 °C');
+      } else if (a === 'fan'){
+        state.leaf = clamp(state.leaf - 0.8, 0, 5);
+        log('Circulation fan → leaf offset ' + state.leaf.toFixed(1) + ' °C below air');
+      } else if (a === 'reset'){
+        state.t = 18.5; state.rh = 88; state.leaf = 2.5;
+        logEl.innerHTML = '';
+        log('Reset to night snapshot 18.5 °C / 88 % / leaf −2.5 °C');
+      }
+      setInputs();
+    });
+  });
+
+  /* ---------- checklist ---------- */
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('#tasks input'));
+  function progress(){
+    var n = boxes.filter(function(b){ return b.checked; }).length;
+    el('prog-txt').textContent = n + ' / ' + boxes.length + ' done';
+    el('prog-bar').style.width = (n / boxes.length * 100) + '%';
+    boxes.forEach(function(b){ b.closest('li').classList.toggle('done', b.checked); });
+  }
+  boxes.forEach(function(b){ b.addEventListener('change', progress); });
+  progress();
+
+  /* ---------- 24h chart ---------- */
+  var cv = el('chart'), ctx = cv.getContext('2d');
+  // Deterministic sample series (no randomness: the same demo every time).
+  var air = [17.1,16.8,16.4,16.1,15.9,16.0,16.6,18.2,20.9,23.4,25.6,27.0,28.1,28.6,28.2,26.9,25.1,23.0,21.2,19.8,18.9,18.2,17.7,17.3];
+  var dew = [16.6,16.4,16.1,15.9,15.8,15.9,16.2,17.0,18.1,19.0,19.6,20.0,20.2,20.1,19.8,19.2,18.6,18.0,17.5,17.2,16.9,16.6,16.3,16.0];
+  var hours = [];
+  for (var i=0;i<24;i++){ hours.push(((7 + i) % 24)); }
+
+  function draw(){
+    var w = cv.width, h = cv.height, padL = 74, padR = 26, padT = 22, padB = 46;
+    var lo = 12, hi = 32;
+    var x = function(i){ return padL + i * (w - padL - padR) / (air.length - 1); };
+    var y = function(v){ return padT + (hi - v) / (hi - lo) * (h - padT - padB); };
+
+    ctx.clearRect(0,0,w,h);
+    ctx.font = '22px -apple-system,Segoe UI,Roboto,sans-serif';
+
+    // setpoint band 16–20
+    ctx.fillStyle = 'rgba(240,165,74,.10)';
+    ctx.fillRect(padL, y(20), w - padL - padR, y(16) - y(20));
+    ctx.strokeStyle = 'rgba(240,165,74,.45)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([7,7]);
+    [16,20].forEach(function(v){
+      ctx.beginPath(); ctx.moveTo(padL, y(v)); ctx.lineTo(w - padR, y(v)); ctx.stroke();
+    });
+    ctx.setLineDash([]);
+
+    // grid + labels
+    ctx.strokeStyle = 'rgba(255,255,255,.06)';
+    ctx.lineWidth = 1;
+    ctx.fillStyle = '#7d948a';
+    ctx.textAlign = 'right';
+    for (var v = 12; v <= 32; v += 4){
+      ctx.beginPath(); ctx.moveTo(padL, y(v)); ctx.lineTo(w - padR, y(v)); ctx.stroke();
+      ctx.fillText(v + '°', padL - 14, y(v) + 7);
+    }
+    ctx.textAlign = 'center';
+    for (var i2 = 0; i2 < air.length; i2 += 4){
+      ctx.fillText((hours[i2] < 10 ? '0' : '') + hours[i2] + ':00', x(i2), h - padB + 30);
+    }
+
+    function line(arr, color, width, fill){
+      ctx.beginPath();
+      arr.forEach(function(val, i){ i ? ctx.lineTo(x(i), y(val)) : ctx.moveTo(x(i), y(val)); });
+      ctx.strokeStyle = color; ctx.lineWidth = width;
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.stroke();
+      if (fill){
+        ctx.lineTo(x(arr.length-1), y(lo)); ctx.lineTo(x(0), y(lo)); ctx.closePath();
+        ctx.fillStyle = fill; ctx.fill();
+      }
+      arr.forEach(function(val, i){
+        ctx.beginPath(); ctx.arc(x(i), y(val), i === arr.length-1 ? 6 : 3.2, 0, Math.PI*2);
+        ctx.fillStyle = color; ctx.fill();
+      });
+    }
+    line(air, '#68d391', 2.6, 'rgba(104,211,145,.10)');
+    line(dew, '#6aa9ec', 2.2, null);
+
+    // margin labels at the closing hours
+    [19, 22, 23].forEach(function(i){
+      var m = air[i] - dew[i];
+      ctx.fillStyle = m < 1.5 ? '#f0a54a' : '#7d948a';
+      ctx.textAlign = 'center';
+      ctx.fillText('+' + m.toFixed(1), x(i), y(dew[i]) + 38);
+    });
+  }
+  draw();
+  window.addEventListener('resize', function(){ /* canvas is fixed-resolution and scales with CSS */ });
+
+  render();
+  log('Sensor snapshot loaded → 18.5 °C / 88 % / leaf −2.5 °C');
+})();
+</script>
+</body>
+</html>
