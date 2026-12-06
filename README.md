@@ -21,7 +21,7 @@ point, VPD, and the condensation margin on the leaf**.
 
 | Panel | What it shows |
 |---|---|
-| **Climate read-out** | Dew point (°C, Magnus–Tetens), leaf-to-air VPD (kPa) and the condensation margin (°C) for the entered air temperature, relative humidity and leaf-to-air offset. Each value carries a target band and a one-line action. |
+| **Climate read-out** | Dew point (°C, Magnus–Tetens), VPD (kPa, from air temperature and RH) and the condensation margin (°C) for the entered air temperature, relative humidity and leaf-to-air offset. Each value carries a target band and a one-line action. |
 | **Condensation alert** | Graded risk (Safe / Watch / High) with a concrete instruction — vent, ramp heating, or raise the pipe temperature before sunrise — instead of a red light. |
 | **Control simulator** | Heater, roof vent, fogger and circulation fan buttons that move temperature, humidity and the leaf offset the way the real actuators do, with a running control log. It shows *why* a control was applied, not just that it was. |
 | **Work & shipping briefing** | The morning checklist a grower actually needs (irrigation and drain, climate log, condensation check, nutrient solution, harvest and grading, auction message) with a completion bar. |
@@ -35,7 +35,7 @@ night **0.4–0.8 kPa**, condensation margin kept **above +1.5 °C**.
 ```
 SVP(T)   = 0.61078 · exp(17.27·T / (T + 237.3))        [kPa]
 VP_air   = SVP(T_air) · RH / 100
-VPD_leaf = SVP(T_leaf) − VP_air                        [kPa]
+VPD_air  = SVP(T_air) − VP_air                         [kPa]
 T_dew    = 243.04·γ / (17.625 − γ),  γ = ln(RH/100) + 17.625·T / (243.04 + T)
 margin   = T_leaf − T_dew                              [°C]
 ```

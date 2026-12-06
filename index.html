@@ -218,7 +218,7 @@
           <div class="n" id="dp-note">—</div>
         </div>
         <div class="readout">
-          <div class="k">VPD (leaf–air)</div>
+          <div class="k">VPD (air)</div>
           <div class="v" id="vpd">—<small>kPa</small></div>
           <div class="bar"><span class="band" id="vpd-band"></span><i id="vpd-bar" style="width:0"></i></div>
           <div class="n" id="vpd-note">—</div>
@@ -333,8 +333,7 @@
 
     var tl = state.t - state.leaf;
     var dp = dewPoint(state.t, state.rh);
-    var vpAir = svp(state.t) * state.rh / 100;
-    var vpd = svp(tl) - vpAir;
+    var vpd = svp(state.t) * (1 - state.rh / 100);
     if (vpd < 0) vpd = 0;
     var margin = tl - dp;
 
@@ -353,7 +352,7 @@
     el('vpd-band').style.left = pct(VPD_LO, 0, VPD_MAX) + '%';
     el('vpd-band').style.width = (pct(VPD_HI,0,VPD_MAX) - pct(VPD_LO,0,VPD_MAX)) + '%';
     var vpdCol = 'var(--leaf)', vpdNote;
-    if (vpd < 0.35){ vpdCol = colWarn; vpdNote = 'Very low — normal at night, but the canopy dries slowly and calcium moves poorly.'; }
+    if (vpd < 0.35){ vpdCol = colWarn; vpdNote = 'Very low — normal at night, but the canopy dries slowly.'; }
     else if (vpd < VPD_LO){ vpdCol = colWarn; vpdNote = 'Below target: slow drying, soft growth, disease pressure builds.'; }
     else if (vpd <= VPD_HI){ vpdCol = colSafe; vpdNote = 'In the cucumber target band (0.8–1.2 kPa).'; }
     else if (vpd <= 1.8){ vpdCol = colWarn; vpdNote = 'Above target: stomata closing, tip burn risk in the afternoon.'; }
